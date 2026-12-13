@@ -1,0 +1,18 @@
+name: Isolated tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test with fake providers and loopback only
+        run: |
+          docker run --rm --network none --read-only --user 1000:1000 \
+            --cap-drop ALL --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+            --mount type=bind,source="$GITHUB_WORKSPACE",target=/app,readonly \
+            -w /app -e HOME=/tmp node:22-bookworm-slim node --test

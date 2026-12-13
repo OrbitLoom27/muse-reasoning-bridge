@@ -1,0 +1,6 @@
+.env
+.env.*
+*.log
+chatgpt.json
+.muse-reasoning-bridge/
+node_modules/
