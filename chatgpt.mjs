@@ -150,6 +150,8 @@ export async function login(show = console.log) {
   check(!result.has('error') && nonempty(code) && result.getAll('code').length === 1
     && result.getAll('client_id').length <= 1 && nonempty(client) && client !== 'dynamic_agent_client'
     && (!session.client_id || client === session.client_id));
+  // Reuse the issued registration even if token exchange fails or the code expires.
+  if (!session.client_id) await save({ ...session, client_id: client });
   const tokens = await exchange({
     grant_type: 'authorization_code', client_id: client, code,
     code_verifier: verifier, redirect_uri: callback,

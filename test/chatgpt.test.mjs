@@ -50,6 +50,7 @@ test('Sign in with ChatGPT using only a temporary home, loopback and mock OpenAI
     assert.equal(form.get('redirect_uri'), params.get('redirect_uri'));
     assert.equal(createHash('sha256').update(form.get('code_verifier')).digest('base64url'),
       params.get('code_challenge'));
+    if (failure === 'expired') return Response.json({error:'invalid_grant'}, {status:400});
     const now = Math.floor(Date.now() / 1000);
     const claims = {
       iss: issuer, aud: client, sub: 'fixture', iat: now, exp: now + 600,
@@ -89,12 +90,16 @@ test('Sign in with ChatGPT using only a temporary home, loopback and mock OpenAI
   }
 
   await assert.rejects(accessToken(), /authorization unavailable/);
-  await authorize();
+  await authorize('expired');
   assert.equal(params.get('client_id'), 'dynamic_agent_client');
+  assert.equal((await read()).client_id, client);
+  await assert.rejects(accessToken(), /authorization unavailable/);
+  await authorize();
+  assert.equal(params.get('client_id'), client);
   assert.equal((await stat(file)).mode & 0o777, 0o600);
   const first = await read();
   await authorize('client');
-  assert.equal(exchanges, 1);
+  assert.equal(exchanges, 2);
   assert.equal(params.get('client_id'), client);
   assert.equal(params.get('ext_agent_host_id'), first.ext_agent_host_id);
   assert.equal(params.has('agent_name_hint'), false);
